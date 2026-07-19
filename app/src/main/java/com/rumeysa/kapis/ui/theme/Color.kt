@@ -2,7 +2,10 @@ package com.rumeysa.kapis.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val NavyPrimary = Color(0xFF032263)
-val MagentaSecondary = Color(0xFFC34278)
-val PistachioTertiary = Color(0xFFD9E997)
-val BoneBackground = Color(0xFFDCDFD6)
+val Primary = Color(0xFFFF6B6B)
+val Secondary = Color(0xFF4D96FF)
+val Tertiary = Color(0xFFFFD93D)
+val Neutral = Color(0xFF2D3436)
+
+val Background = Color(0xFFF7F9FC)
+val White = Color(0xFFFFFFFF)

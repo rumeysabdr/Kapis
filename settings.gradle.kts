@@ -22,5 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "kapis"
+rootProject.name = "kapisUygulama"
 include(":app")
+ 
