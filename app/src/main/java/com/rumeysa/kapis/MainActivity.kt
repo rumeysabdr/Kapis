@@ -24,13 +24,13 @@ class MainActivity : ComponentActivity() {
             KapisUygulamaTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
 
-                    // Navigasyon kontrolcümüzü oluşturuyoruz
+
                     val navController = rememberNavController()
 
-                    // Uygulamanın sayfa rotalarını tanımlıyoruz
+
                     NavHost(navController = navController, startDestination = "splash") {
 
-                        // 0. Rota: Splash Ekranı
+
                         composable("splash") {
                             SplashScreen(
                                 onTimeout = {
@@ -43,13 +43,13 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 1. Rota: Onboarding Ekranı
+
                         composable("onboarding") {
                             OnboardingScreen(
                                 onFinished = {
                                     navController.navigate("login") {
                                         popUpTo("onboarding") {
-                                            inclusive = true
+                                            inclusive = false
                                         }
                                     }
                                 }
@@ -60,10 +60,17 @@ class MainActivity : ComponentActivity() {
                         composable("login") {
                             LoginScreen(
                                 onLoginSuccess = {
-                                    // TODO: İleride giriş başarılı olunca Home sayfasına yönlendirme eklenecek
+
+                                },
+                                onBackClick = {
+                                    navController.popBackStack()
+                                },
+                                onSignUpClick = {
+
                                 }
                             )
                         }
+
                     }
                 }
             }
