@@ -5,16 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rumeysa.kapis.feature.auth.LoginScreen
+import com.rumeysa.kapis.feature.auth.RegisterScreen
 import com.rumeysa.kapis.feature.onboarding.OnboardingScreen
 import com.rumeysa.kapis.feature.splash.SplashScreen
 import com.rumeysa.kapis.ui.theme.KapisUygulamaTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
 
@@ -22,14 +27,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KapisUygulamaTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-
+                Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
 
                     val navController = rememberNavController()
 
-
                     NavHost(navController = navController, startDestination = "splash") {
-
 
                         composable("splash") {
                             SplashScreen(
@@ -43,7 +45,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-
                         composable("onboarding") {
                             OnboardingScreen(
                                 onFinished = {
@@ -56,21 +57,27 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        // 2. Rota: Login Ekranı
                         composable("login") {
                             LoginScreen(
-                                onLoginSuccess = {
-
-                                },
+                                onLoginSuccess = {},
                                 onBackClick = {
                                     navController.popBackStack()
                                 },
                                 onSignUpClick = {
-
+                                    navController.navigate("register")
                                 }
                             )
                         }
 
+
+                        composable("register") {
+                            RegisterScreen(
+                                onRegisterSuccess = {},
+                                onBackClick = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
                     }
                 }
             }
