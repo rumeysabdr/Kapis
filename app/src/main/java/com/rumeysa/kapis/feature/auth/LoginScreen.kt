@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.rumeysa.kapis.R
 import com.rumeysa.kapis.ui.theme.KapisUygulamaTheme
 
@@ -33,16 +33,15 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit,
     onBackClick: () -> Unit = {},
     onSignUpClick: () -> Unit = {},
-    viewModel: AuthViewModel = viewModel()
+    viewModel: AuthViewModel = hiltViewModel()
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    // 1. Dialog görünürlüğünü tutan State
     var showDialog by remember { mutableStateOf(false) }
 
-    // 2. ViewModel'deki hata mesajı değiştiğinde dialog'u tetikleyen dinleyici
+
     LaunchedEffect(viewModel.errorMessage) {
         if (viewModel.errorMessage != null) {
             showDialog = true

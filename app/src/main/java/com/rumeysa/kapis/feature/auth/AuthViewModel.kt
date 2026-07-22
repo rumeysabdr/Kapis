@@ -7,10 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rumeysa.kapis.data.repository.AuthRepository
 import kotlinx.coroutines.launch
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class AuthViewModel : ViewModel() {
-
-    private val authRepository = AuthRepository()
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
     var isLoading by mutableStateOf(false)
         private set
@@ -34,12 +37,15 @@ class AuthViewModel : ViewModel() {
                 val rawError = exception.message ?: ""
 
                 errorMessage = when {
-                    rawError.contains("Invalid login credentials") -> "Kullanıcı adı veya şifre hatalı. Lütfen tekrar deneyin."
-                    rawError.contains("Email not confirmed") -> "Lütfen e-posta adresinizi onaylayın."
-                    rawError.contains("network") || rawError.contains("host") -> "İnternet bağlantınızı kontrol edin."
-                    else -> "Giriş yapılamadı. Bilinmeyen bir hata oluştu."
+                    rawError.contains("no user record", ignoreCase = true) -> "Bu e-posta ile kayıtlı bir kullanıcı bulunamadı."
+                    rawError.contains("password is invalid", ignoreCase = true) -> "Şifre hatalı. Lütfen tekrar deneyin."
+                    rawError.contains("badly formatted", ignoreCase = true) -> "Geçerli bir e-posta adresi girin."
+                    rawError.contains("email address is already in use", ignoreCase = true) -> "Bu e-posta zaten kayıtlı."
+                    rawError.contains("network error", ignoreCase = true) -> "İnternet bağlantınızı kontrol edin."
+                    rawError.contains("too many requests", ignoreCase = true) -> "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin."
+                    rawError.contains("weak password", ignoreCase = true) -> "Şifre en az 6 karakter olmalı."
+                    else -> "Giriş yapılamadı: $rawError"
                 }
-
             }
         }
     }
@@ -48,12 +54,24 @@ class AuthViewModel : ViewModel() {
         errorMessage = null
     }
 
-    fun signUp(email: String, password: String, onSuccess: () -> Unit) {
+    fun signUp(
+        email: String,
+        password: String,
+        name: String,
+        city: String,
+        district: String,
+        onSuccess: () -> Unit
+    ) {
+        if (password.length < 6) {
+            errorMessage = "Şifre en az 6 karakter olmalı."
+            return
+        }
+
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
 
-            val result = authRepository.signUp(email, password)
+            val result = authRepository.signUp(email, password, name, city, district)
 
             isLoading = false
 
@@ -63,5 +81,6 @@ class AuthViewModel : ViewModel() {
                 errorMessage = "Kayıt başarısız: ${exception.message}"
             }
         }
+
     }
 }

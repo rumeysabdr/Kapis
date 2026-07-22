@@ -1,18 +1,37 @@
 package com.rumeysa.kapis.data.repository
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.rumeysa.kapis.data.model.User
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
 
-import com.rumeysa.kapis.data.remote.supabase
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.providers.builtin.Email
+class AuthRepository @Inject constructor(
+    private val firebaseAuth: FirebaseAuth,
+    private val firestore: FirebaseFirestore
+) {
 
-class AuthRepository {
-
-    suspend fun signUp(email: String, password: String): Result<Unit> {
+    suspend fun signUp(
+        email: String,
+        password: String,
+        name: String,
+        city: String,
+        district: String
+    ): Result<Unit> {
         return try {
-            supabase.auth.signUpWith(Email) {
-                this.email = email
-                this.password = password
-            }
+            val authResult = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
+            val uid = authResult.user?.uid ?: throw Exception("Kullanıcı ID alınamadı")
+
+            val user = User(
+                uid = uid,
+                name = name,
+                email = email,
+                city = city,
+                district = district
+            )
+
+            firestore.collection("users").document(uid).set(user).await()
+
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -21,10 +40,7 @@ class AuthRepository {
 
     suspend fun signIn(email: String, password: String): Result<Unit> {
         return try {
-            supabase.auth.signInWith(Email) {
-                this.email = email
-                this.password = password
-            }
+            firebaseAuth.signInWithEmailAndPassword(email, password).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

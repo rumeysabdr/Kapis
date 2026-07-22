@@ -22,15 +22,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.rumeysa.kapis.core.data.TurkeyLocations
 import com.rumeysa.kapis.ui.theme.KapisUygulamaTheme
-
 
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     onBackClick: () -> Unit = {},
-    viewModel: AuthViewModel = viewModel()
+    viewModel: AuthViewModel = hiltViewModel()
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
@@ -58,9 +58,8 @@ fun RegisterScreen(
         Spacer(modifier = Modifier.height(32.dp))
         RegisterForm(
             isLoading = viewModel.isLoading,
-            onRegisterClick = { email, password, name, district ->
-                // İleride name ve district verilerini de Supabase'e göndereceğiz.
-                viewModel.signUp(email, password) {
+            onRegisterClick = { email, password, name, city, district ->
+                viewModel.signUp(email, password, name, city, district) {
                     onRegisterSuccess()
                 }
             }
@@ -77,7 +76,6 @@ fun RegisterScreen(
         )
     }
 }
-
 
 @Composable
 private fun RegisterTopBar(onBackClick: () -> Unit) {
@@ -104,7 +102,6 @@ private fun RegisterTopBar(onBackClick: () -> Unit) {
     }
 }
 
-
 @Composable
 private fun RegisterHeader() {
     Column {
@@ -123,7 +120,6 @@ private fun RegisterHeader() {
     }
 }
 
-
 @Composable
 private fun ProfilePhotoPicker() {
     Column(
@@ -138,7 +134,7 @@ private fun ProfilePhotoPicker() {
                 Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(
-                modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error).clickable { /* Fotoğraf seçimi */ },
+                modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error).clickable { },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -149,19 +145,19 @@ private fun ProfilePhotoPicker() {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RegisterForm(
     isLoading: Boolean,
-    onRegisterClick: (String, String, String, String) -> Unit
+    onRegisterClick: (String, String, String, String, String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    val districts = listOf("Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Maltepe", "Ataşehir", "Bakırköy")
+    var expandedCity by remember { mutableStateOf(false) }
+    var selectedCity by remember { mutableStateOf("") }
     var expandedDistrict by remember { mutableStateOf(false) }
     var selectedDistrict by remember { mutableStateOf("") }
 
@@ -171,21 +167,54 @@ private fun RegisterForm(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text("Yaşadığın Semt", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text("İl", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(4.dp))
-        ExposedDropdownMenuBox(expanded = expandedDistrict, onExpandedChange = { expandedDistrict = !expandedDistrict }) {
+        ExposedDropdownMenuBox(expanded = expandedCity, onExpandedChange = { expandedCity = !expandedCity }) {
+            OutlinedTextField(
+                value = selectedCity,
+                onValueChange = {},
+                readOnly = true,
+                placeholder = { Text("İl seçin") },
+                leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCity) },
+                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+            ExposedDropdownMenu(expanded = expandedCity, onDismissRequest = { expandedCity = false }) {
+                TurkeyLocations.citiesWithDistricts.keys.forEach { city ->
+                    DropdownMenuItem(
+                        text = { Text(city) },
+                        onClick = {
+                            selectedCity = city
+                            selectedDistrict = ""
+                            expandedCity = false
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text("İlçe", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
+        Spacer(modifier = Modifier.height(4.dp))
+        ExposedDropdownMenuBox(
+            expanded = expandedDistrict,
+            onExpandedChange = { if (selectedCity.isNotEmpty()) expandedDistrict = !expandedDistrict }
+        ) {
             OutlinedTextField(
                 value = selectedDistrict,
                 onValueChange = {},
                 readOnly = true,
-                placeholder = { Text("Örn: Beşiktaş, Kadıköy...") },
+                enabled = selectedCity.isNotEmpty(),
+                placeholder = { Text(if (selectedCity.isEmpty()) "Önce il seçin" else "İlçe seçin") },
                 leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedDistrict) },
                 modifier = Modifier.menuAnchor().fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
             ExposedDropdownMenu(expanded = expandedDistrict, onDismissRequest = { expandedDistrict = false }) {
-                districts.forEach { district ->
+                TurkeyLocations.citiesWithDistricts[selectedCity]?.forEach { district ->
                     DropdownMenuItem(text = { Text(district) }, onClick = { selectedDistrict = district; expandedDistrict = false })
                 }
             }
@@ -193,12 +222,10 @@ private fun RegisterForm(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // E-posta
         CustomTextField(value = email, onValueChange = { email = it }, label = "E-posta", placeholder = "ornek@mail.com", icon = Icons.Default.Email)
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Şifre
         Text("Şifre", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
         Spacer(modifier = Modifier.height(4.dp))
         OutlinedTextField(
@@ -222,9 +249,8 @@ private fun RegisterForm(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-
         Button(
-            onClick = { onRegisterClick(email, password, name, selectedDistrict) },
+            onClick = { onRegisterClick(email, password, name, selectedCity, selectedDistrict) },
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -239,7 +265,6 @@ private fun RegisterForm(
     }
 }
 
-// Yardımcı TextField Bileşeni (Kod tekrarını önlemek için)
 @Composable
 private fun CustomTextField(value: String, onValueChange: (String) -> Unit, label: String, placeholder: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
@@ -255,7 +280,6 @@ private fun CustomTextField(value: String, onValueChange: (String) -> Unit, labe
     )
 }
 
-// 6. HATA DİALOGU BİLEŞENİ
 @Composable
 private fun RegisterErrorDialog(errorMessage: String, onDismiss: () -> Unit) {
     AlertDialog(
