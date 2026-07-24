@@ -15,11 +15,17 @@ object Login
 @Serializable
 object Register
 
+
+
 @Serializable
 object Home
 
 @Serializable
 object Profile
+
+
+@Serializable
+object CreateEvent
 
 
 

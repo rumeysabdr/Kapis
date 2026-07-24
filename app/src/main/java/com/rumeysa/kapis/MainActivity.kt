@@ -19,7 +19,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rumeysa.kapis.core.components.AppBottomBar
-import com.rumeysa.kapis.core.components.BottomBarTab
 import com.rumeysa.kapis.core.navigation.Onboarding
 import com.rumeysa.kapis.core.navigation.Splash
 import com.rumeysa.kapis.feature.auth.LoginScreen
@@ -32,6 +31,7 @@ import com.rumeysa.kapis.core.navigation.Home
 import com.rumeysa.kapis.core.navigation.Login
 import com.rumeysa.kapis.core.navigation.Profile
 import com.rumeysa.kapis.core.navigation.Register
+import com.rumeysa.kapis.feature.profile.ProfileScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 
@@ -57,12 +57,7 @@ class MainActivity : ComponentActivity() {
                     Scaffold(
                         bottomBar = {
                             if (showBottomBar) {
-                                AppBottomBar(
-                                    selectedTab = BottomBarTab.HOME,
-                                    onHomeClick = {},
-                                    onCreateClick = {},
-                                    onProfileClick = {}
-                                )
+                                AppBottomBar(navController = navController)
                             }
                         }
                     ) { innerPadding ->
@@ -142,10 +137,16 @@ class MainActivity : ComponentActivity() {
                             composable<Home> {
                                 HomeScreen(
                                     onCreateEventClick = { },
-                                    onProfileClick = { }
+                                    onProfileClick = {}
                                 )
                             }
+
+                            composable<Profile> {
+                                ProfileScreen()
+                            }
+
                         }
+
                     }
                 }
             }

@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,18 +20,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-enum class BottomBarTab {
-    HOME, PROFILE
-}
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.rumeysa.kapis.core.navigation.CreateEvent
+import com.rumeysa.kapis.core.navigation.Home
+import com.rumeysa.kapis.core.navigation.Profile
 
 @Composable
-fun AppBottomBar(
-    selectedTab: BottomBarTab,
-    onHomeClick: () -> Unit,
-    onCreateClick: () -> Unit,
-    onProfileClick: () -> Unit
-) {
+fun AppBottomBar(navController: NavController) {
+
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -42,15 +44,37 @@ fun AppBottomBar(
             BottomBarItem(
                 icon = Icons.Default.Home,
                 label = "Ana Sayfa",
-                selected = selectedTab == BottomBarTab.HOME,
-                onClick = onHomeClick
+                selected = currentDestination?.hierarchy?.any {
+                    it.route == Home::class.qualifiedName
+                } == true,
+                onClick = {
+                    navController.navigate(Home) {
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
             )
+
             Spacer(modifier = Modifier.width(64.dp))
+
             BottomBarItem(
                 icon = Icons.Default.Person,
                 label = "Profil",
-                selected = selectedTab == BottomBarTab.PROFILE,
-                onClick = onProfileClick
+                selected = currentDestination?.hierarchy?.any {
+                    it.route == Profile::class.qualifiedName
+                } == true,
+                onClick = {
+                    navController.navigate(Profile) {
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
             )
         }
 
@@ -65,7 +89,9 @@ fun AppBottomBar(
                     .size(56.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable { onCreateClick() },
+                    .clickable {
+                        navController.navigate(CreateEvent)
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Yeni Plan", tint = Color.White)
