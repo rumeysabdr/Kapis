@@ -7,7 +7,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 
+
+//provide modulü için bu yani somut olarak bi şey döndüren fonksiyonlar içinn
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -24,5 +28,10 @@ object AppModule {
         return FirebaseFirestore.getInstance()
     }
 
+    @Provides
+    @Singleton
+    fun provideContext(@ApplicationContext context: Context): Context {
+        return context
+    }
 }
 
