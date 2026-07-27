@@ -13,14 +13,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.rumeysa.kapis.R
 
 @Composable
-fun SplashScreen(onTimeout: () -> Unit) {
+fun SplashScreen(
+    onGoToOnboarding: () -> Unit,
+    onGoToLogin: () -> Unit,
+    onGoToHome: () -> Unit,
+    viewModel: SplashViewModel = hiltViewModel()
+) {
     LaunchedEffect(Unit) {
-        delay(1500)
-        onTimeout()
+        viewModel.decideNextDestination(
+            onGoToOnboarding = onGoToOnboarding,
+            onGoToLogin = onGoToLogin,
+            onGoToHome = onGoToHome
+        )
     }
 
     Column(
