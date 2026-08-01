@@ -32,6 +32,15 @@ import com.rumeysa.kapis.core.navigation.Login
 import com.rumeysa.kapis.core.navigation.Profile
 import com.rumeysa.kapis.core.navigation.Register
 import com.rumeysa.kapis.feature.profile.ProfileScreen
+import com.rumeysa.kapis.core.navigation.CreateEvent
+import com.rumeysa.kapis.feature.plan.CreateEventScreen
+import androidx.navigation.toRoute
+import com.rumeysa.kapis.core.navigation.AnswersRoute
+import com.rumeysa.kapis.feature.plan.JoinEventScreen
+import com.rumeysa.kapis.core.navigation.JoinEvent
+import com.rumeysa.kapis.core.navigation.RoomRoute
+import com.rumeysa.kapis.feature.plan.RoomScreen
+import com.rumeysa.kapis.feature.plan.AnswersScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 
@@ -41,6 +50,13 @@ class MainActivity : ComponentActivity() {
 
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val deepLinkEventId = intent?.data?.lastPathSegment
+        android.util.Log.d("KAPIS_DEEPLINK", "intent.data = ${intent?.data}")
+        android.util.Log.d("KAPIS_DEEPLINK", "lastPathSegment = ${intent?.data?.lastPathSegment}")
+        android.util.Log.d("KAPIS_DEEPLINK", "host = ${intent?.data?.host}")
+        android.util.Log.d("KAPIS_DEEPLINK2", "deepLinkEventId = $deepLinkEventId")
+
         setContent {
             KapisUygulamaTheme {
                 Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -81,8 +97,14 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onGoToHome = {
-                                        navController.navigate(Home) {
-                                            popUpTo(Splash) { inclusive = true }
+                                        if (deepLinkEventId != null) {
+                                            navController.navigate(JoinEvent(deepLinkEventId)) {
+                                                popUpTo(Splash) { inclusive = true }
+                                            }
+                                        } else {
+                                            navController.navigate(Home) {
+                                                popUpTo(Splash) { inclusive = true }
+                                            }
                                         }
                                     }
                                 )
@@ -136,13 +158,64 @@ class MainActivity : ComponentActivity() {
 
                             composable<Home> {
                                 HomeScreen(
-                                    onCreateEventClick = { },
-                                    onProfileClick = {}
+                                    onCreateEventClick = { navController.navigate(CreateEvent) },
+                                    onProfileClick = { navController.navigate(Profile) },
+                                    onEventClick = { eventId -> navController.navigate(RoomRoute(eventId)) }
+                                )
+                            }
+
+                            composable<RoomRoute> {
+                                RoomScreen(
+                                    onBackClick = { navController.popBackStack() },
+                                    onRequestSuggestion = { eventId ->}
                                 )
                             }
 
                             composable<Profile> {
-                                ProfileScreen()
+                                ProfileScreen(
+                                    onSignOut = {
+                                        navController.navigate(Login) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+
+                            composable<CreateEvent> {
+                                CreateEventScreen(
+                                    onBackClick = { navController.popBackStack() },
+                                    onEventCreated = { eventId ->
+                                        navController.popBackStack()}
+                                )
+                            }
+
+                            composable<JoinEvent> { backStackEntry ->
+                                val route: JoinEvent = backStackEntry.toRoute()
+                                JoinEventScreen(
+                                    eventId = route.eventId,
+                                    onJoined = {
+                                        navController.navigate(Home) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+
+                            composable<RoomRoute> {
+                                RoomScreen(
+                                    onBackClick = { navController.popBackStack() },
+                                    onRequestSuggestion = { eventId ->
+                                        navController.navigate(AnswersRoute(eventId))
+                                    }
+                                )
+                            }
+
+                            composable<AnswersRoute> { backStackEntry ->
+                                val route: AnswersRoute = backStackEntry.toRoute()
+                                AnswersScreen(
+                                    eventId = route.eventId,
+                                    onBackClick = { navController.popBackStack() }
+                                )
                             }
 
                         }

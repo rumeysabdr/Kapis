@@ -8,6 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import android.content.Context
+import com.rumeysa.kapis.data.remote.GeminiApiService
+import com.rumeysa.kapis.data.remote.RetrofitClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 
 
@@ -32,6 +34,12 @@ object AppModule {
     @Singleton
     fun provideContext(@ApplicationContext context: Context): Context {
         return context
+    }
+
+    @Provides
+    @Singleton
+    fun provideGeminiApiService(): GeminiApiService {
+        return RetrofitClient.geminiApiService
     }
 }
 

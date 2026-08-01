@@ -14,12 +14,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.rumeysa.kapis.data.model.Venue
+import com.rumeysa.kapis.domain.usecase.home.DeleteEventUseCase
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val getMyEventsUseCase: GetMyEventsUseCase,
     private val getUserProfileUseCase: GetUserProfileUseCase,
     private val getTrendingVenuesUseCase: GetTrendingVenuesUseCase,
+    private val deleteEventUseCase: DeleteEventUseCase,
     private val firebaseAuth: FirebaseAuth
 ) : ViewModel() {
 
@@ -83,4 +85,12 @@ class HomeViewModel @Inject constructor(
         }
     }
     fun currentUserId(): String? = firebaseAuth.currentUser?.uid
+
+    fun deleteEvent(eventId: String) {
+        viewModelScope.launch {
+            deleteEventUseCase(eventId)
+            // Silme başarılı olsun olmasın, listeyi tazeleyelim
+            loadEvents()
+        }
+    }
 }

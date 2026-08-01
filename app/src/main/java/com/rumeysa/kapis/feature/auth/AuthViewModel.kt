@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import com.rumeysa.kapis.domain.usecase.auth.LoginUseCase
 import com.rumeysa.kapis.domain.usecase.auth.SignUpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,7 +15,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
-    private val signUpUseCase: SignUpUseCase
+    private val signUpUseCase: SignUpUseCase,
+    private val firebaseAuth: FirebaseAuth
 ) : ViewModel() {
 
     var isLoading by mutableStateOf(false)
@@ -66,5 +68,19 @@ class AuthViewModel @Inject constructor(
                 errorMessage = exception.message ?: "Kayıt başarısız."
             }
         }
+    }
+
+    fun sendPasswordReset(email: String, onResult: (String) -> Unit) {
+        if (email.isBlank()) {
+            onResult("Lütfen e-posta adresinizi girin.")
+            return
+        }
+        firebaseAuth.sendPasswordResetEmail(email)
+            .addOnSuccessListener {
+                onResult("Şifre sıfırlama e-postası gönderildi.")
+            }
+            .addOnFailureListener {
+                onResult("Bir hata oluştu: ${it.message}")
+            }
     }
 }

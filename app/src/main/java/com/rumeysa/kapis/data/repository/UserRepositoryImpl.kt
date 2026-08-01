@@ -19,4 +19,29 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun getUsers(uids: List<String>): Result<List<User>> {
+        return try {
+            if (uids.isEmpty()) return Result.success(emptyList())
+            val snapshot = firestore.collection("users")
+                .whereIn("uid", uids)
+                .get()
+                .await()
+            val users = snapshot.toObjects(User::class.java)
+            Result.success(users)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateUserLocation(uid: String, city: String, district: String): Result<Unit> {
+        return try {
+            firestore.collection("users").document(uid)
+                .update(mapOf("city" to city, "district" to district))
+                .await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
