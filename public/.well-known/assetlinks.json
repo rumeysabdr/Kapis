@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.rumeysa.kapis",
+    "sha256_cert_fingerprints": ["43:C1:DA:4A:A0:A5:C8:1B:2C:2D:4E:E1:82:62:FD:5A:F7:55:55:05:34:90:74:3A:FB:2C:44:7E:FD:12:24:57"]
+  }
+}]

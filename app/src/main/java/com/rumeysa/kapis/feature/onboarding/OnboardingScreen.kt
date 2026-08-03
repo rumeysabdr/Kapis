@@ -1,5 +1,6 @@
 package com.rumeysa.kapis.feature.onboarding
 
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +38,10 @@ import com.rumeysa.kapis.R
 import com.rumeysa.kapis.ui.theme.KapisUygulamaTheme
 
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit) {
+fun OnboardingScreen(
+    onFinished: () -> Unit,
+    viewModel: OnboardingViewModel = hiltViewModel()
+) {
     val onboardingPages = listOf(
         OnboardingPage(
             imageRes = R.drawable.onboarding_1,
@@ -102,7 +106,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                             pagerState.animateScrollToPage(pagerState.currentPage + 1)
                         }
                     } else {
-                        onFinished()
+                        viewModel.completeOnboarding(onFinished)
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -124,7 +128,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .clickable {
-                            onFinished()
+                            viewModel.completeOnboarding(onFinished)
                         },
                     style = TextStyle(
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
