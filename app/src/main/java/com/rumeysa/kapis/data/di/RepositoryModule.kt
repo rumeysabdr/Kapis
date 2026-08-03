@@ -3,9 +3,11 @@ package com.rumeysa.kapis.data.di
 import com.rumeysa.kapis.domain.repository.AuthRepository
 import com.rumeysa.kapis.data.repository.AuthRepositoryImpl
 import com.rumeysa.kapis.data.repository.EventRepositoryImpl
+import com.rumeysa.kapis.data.repository.GeminiRepositoryImpl
 import com.rumeysa.kapis.data.repository.UserRepositoryImpl
 import com.rumeysa.kapis.data.repository.VenueRepositoryImpl
 import com.rumeysa.kapis.domain.repository.EventRepository
+import com.rumeysa.kapis.domain.repository.GeminiRepository
 import com.rumeysa.kapis.domain.repository.UserRepository
 import com.rumeysa.kapis.domain.repository.VenueRepository
 import dagger.Binds
@@ -37,5 +39,9 @@ abstract class RepositoryModule {
         venueRepositoryImpl: VenueRepositoryImpl
     ): VenueRepository
 
+    @Binds
+    abstract fun bindGeminiRepository(
+        geminiRepositoryImpl: GeminiRepositoryImpl
+    ): GeminiRepository
 
 }

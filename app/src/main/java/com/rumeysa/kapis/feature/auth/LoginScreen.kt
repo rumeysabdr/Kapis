@@ -39,7 +39,7 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
+    var resetMessage by remember { mutableStateOf<String?>(null) }
     var showDialog by remember { mutableStateOf(false) }
 
 
@@ -158,6 +158,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+
             Text(
                 text = "Şifremi Unuttum",
                 fontSize = 13.sp,
@@ -165,10 +166,26 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { },
+                    .clickable {
+                        viewModel.sendPasswordReset(email) { message ->
+                            resetMessage = message
+                        }
+                    },
                 textAlign = TextAlign.End
             )
 
+            if (resetMessage != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = resetMessage ?: "",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { resetMessage = null },
+                    textAlign = TextAlign.Center
+                )
+            }
 
 
             Spacer(modifier = Modifier.height(24.dp))

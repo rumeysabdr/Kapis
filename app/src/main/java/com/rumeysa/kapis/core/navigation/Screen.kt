@@ -28,4 +28,11 @@ object Profile
 object CreateEvent
 
 
+@Serializable
+data class JoinEvent(val eventId: String)
 
+@Serializable
+data class RoomRoute(val eventId: String)
+
+@Serializable
+data class AnswersRoute(val eventId: String)

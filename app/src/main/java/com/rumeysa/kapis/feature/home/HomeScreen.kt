@@ -1,5 +1,6 @@
 package com.rumeysa.kapis.feature.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,28 +17,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rumeysa.kapis.data.model.Event
-import com.rumeysa.kapis.ui.theme.KapisUygulamaTheme
 import com.rumeysa.kapis.data.model.Venue
 import com.rumeysa.kapis.R
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.rumeysa.kapis.core.components.getCategoryVisual
 
 
 @Composable
 fun HomeScreen(
     onCreateEventClick: () -> Unit,
     onProfileClick: () -> Unit,
-    viewModel: HomeViewModel = hiltViewModel()
-) {
+    onEventClick: (String) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
 
+) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
         ) {
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -88,12 +105,6 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Text(
-                    text = "Tümünü Gör",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary
-                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -107,15 +118,14 @@ fun HomeScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
-                viewModel.myEvents.isEmpty() -> {
-                    EmptyEventsCard(onCreateEventClick = onCreateEventClick)
-                }
                 else -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        viewModel.myEvents.forEach { event ->
-                            EventCard(event = event, currentUserId = viewModel.currentUserId())
-                        }
-                    }
+                    EventsTabSection(
+                        events = viewModel.myEvents,
+                        currentUserId = viewModel.currentUserId(),
+                        onEventClick = onEventClick,
+                        onDeleteEvent = { eventId -> viewModel.deleteEvent(eventId) },
+                        onCreateEventClick = onCreateEventClick
+                    )
                 }
             }
 
@@ -170,7 +180,6 @@ private fun HomeTopBar() {
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        Icon(Icons.Default.Notifications, contentDescription = "Bildirimler", tint = MaterialTheme.colorScheme.onBackground)
     }
 }
 
@@ -202,8 +211,96 @@ private fun EmptyEventsCard(onCreateEventClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EventCard(event: Event, currentUserId: String?) {
+private fun EventsTabSection(
+    events: List<Event>,
+    currentUserId: String?,
+    onEventClick: (String) -> Unit,
+    onDeleteEvent: (String) -> Unit,
+    onCreateEventClick: () -> Unit
+) {
+    val activeEvents = events.filter { it.status != "CONFIRMED" }
+    val confirmedEvents = events.filter { it.status == "CONFIRMED" }
+
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val coroutineScope = rememberCoroutineScope()
+
+    Column {
+        TabRow(
+            selectedTabIndex = pagerState.currentPage,
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.primary,
+            indicator = { tabPositions ->
+                TabRowDefaults.SecondaryIndicator(
+                    Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        ) {
+            Tab(
+                selected = pagerState.currentPage == 0,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
+                text = {
+                    Text(
+                        "Aktif (${activeEvents.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (pagerState.currentPage == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                    )
+                }
+            )
+            Tab(
+                selected = pagerState.currentPage == 1,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
+                text = {
+                    Text(
+                        "Tamamlanan (${confirmedEvents.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (pagerState.currentPage == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                    )
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.heightIn(max = 400.dp)
+        ) { page ->
+            val listForPage = if (page == 0) activeEvents else confirmedEvents
+
+            if (listForPage.isEmpty()) {
+                if (page == 0) {
+                    EmptyEventsCard(onCreateEventClick = onCreateEventClick)
+                } else {
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            "Henüz tamamlanan bir plan yok",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listForPage.forEach { event ->
+                        SwipeableEventCard(
+                            event = event,
+                            currentUserId = currentUserId,
+                            onClick = { onEventClick(event.id) },
+                            onDelete = { onDeleteEvent(event.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun EventCard(event: Event, currentUserId: String?, onClick: () -> Unit) {
     val isOrganizer = event.organizerId == currentUserId
 
     Row(
@@ -211,6 +308,7 @@ private fun EventCard(event: Event, currentUserId: String?) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable { onClick() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -235,14 +333,14 @@ private fun EventCard(event: Event, currentUserId: String?) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(if (isOrganizer) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f))
+                .background(if (isOrganizer) MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         ) {
             Text(
                 text = if (isOrganizer) "ORGANİZATÖR" else "DAVETLİ",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isOrganizer) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary
+                color = if (isOrganizer) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
             )
         }
     }
@@ -256,12 +354,21 @@ private fun TrendingVenueCard(venue: Venue) {
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
+        val visual = getCategoryVisual(venue.category)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(140.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                .background(visual.backgroundColor.copy(alpha = 0.25f)),
+            contentAlignment = Alignment.Center
         ) {
+            Icon(
+                visual.icon,
+                contentDescription = null,
+                tint = visual.backgroundColor,
+                modifier = Modifier.size(48.dp)
+            )
+
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -272,6 +379,7 @@ private fun TrendingVenueCard(venue: Venue) {
             ) {
                 Text("⭐ ${venue.rating}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
+
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -291,21 +399,72 @@ private fun TrendingVenueCard(venue: Venue) {
     }
 }
 
-
-@Preview(showBackground = true, showSystemUi = true)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreenPreview() {
-    KapisUygulamaTheme {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-            HomeTopBar()
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "Merhaba, Ahmet! 👋",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            EmptyEventsCard(onCreateEventClick = {})
+private fun SwipeableEventCard(
+    event: Event,
+    currentUserId: String?,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                showDeleteDialog = true
+                false
+            } else {
+                false
+            }
         }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f))
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Sil",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        enableDismissFromStartToEnd = false
+    ) {
+        EventCard(
+            event = event,
+            currentUserId = currentUserId,
+            onClick = onClick
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Planı Sil") },
+            text = { Text("\"${event.title}\" planını silmek istediğine emin misin? Bu işlem geri alınamaz.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDelete()
+                }) {
+                    Text("Evet, Sil", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Vazgeç", color = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+        )
     }
 }
